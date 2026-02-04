@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Products Service</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .row { display:flex; gap: 12px; flex-wrap: wrap; }
+    input, select { padding: 8px; }
+    button { padding: 10px 14px; cursor:pointer; }
+    #flash_message { margin-top: 14px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; min-height: 22px; }
+    #search_results { margin-top: 14px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+    .pill { display:inline-block; padding: 2px 8px; border:1px solid #ddd; border-radius: 999px; margin-left: 6px; font-size: 12px; }
+    .item { padding: 6px 0; border-bottom: 1px dashed #eee; }
+  </style>
+</head>
+<body>
+  <h1>Products</h1>
+
+  <div class="row">
+    <button id="btn_list_all">List All</button>
+    <button id="btn_clear">Clear</button>
+
+    <input id="filter_name" placeholder="name" />
+    <input id="filter_category" placeholder="category" />
+    <select id="filter_available">
+      <option value="">available?</option>
+      <option value="true">true</option>
+      <option value="false">false</option>
+    </select>
+    <button id="btn_search">Search</button>
+  </div>
+
+  <div id="flash_message"></div>
+  <div id="search_results"></div>
+
+<script>
+  const flash = (msg) => { document.getElementById("flash_message").textContent = msg; };
+  const setResults = (items) => {
+    const box = document.getElementById("search_results");
+    if (!items || items.length === 0) {
+      box.textContent = "No products found";
+      return;
+    }
+    box.innerHTML = items.map(p => (
+      `<div class="item">
+        <b>${p.name}</b>
+        <span class="pill">${p.category}</span>
+        <span class="pill">${p.available ? "available" : "unavailable"}</span>
+      </div>`
+    )).join("");
+  };
+
+  const apiGet = async (path) => {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  };
+
+  document.getElementById("btn_list_all").addEventListener("click", async () => {
+    try {
+      const data = await apiGet("/products");
+      setResults(data);
+      flash(`Listed ${data.length} products`);
+    } catch (e) {
+      flash("Error listing products");
+    }
+  });
+
+  document.getElementById("btn_clear").addEventListener("click", () => {
+    document.getElementById("filter_name").value = "";
+    document.getElementById("filter_category").value = "";
+    document.getElementById("filter_available").value = "";
+    document.getElementById("search_results").textContent = "";
+    flash("Cleared");
+  });
+
+  document.getElementById("btn_search").addEventListener("click", async () => {
+    const name = document.getElementById("filter_name").value.trim();
+    const category = document.getElementById("filter_category").value.trim();
+    const available = document.getElementById("filter_available").value;
+
+    const params = new URLSearchParams();
+    if (name) params.set("name", name);
+    else if (category) params.set("category", category);
+    else if (available) params.set("available", available);
+
+    try {
+      const data = await apiGet("/products" + (params.toString() ? ("?" + params.toString()) : ""));
+      setResults(data);
+      flash(`Found ${data.length} products`);
+    } catch (e) {
+      flash("Error searching products");
+    }
+  });
+</script>
+</body>
+</html>
